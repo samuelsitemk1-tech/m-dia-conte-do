@@ -80,9 +80,11 @@
       "video": "video.mp4",
       "capa": "capa.jpg",
       "data_hora": "2026-12-03T09:20:00-03:00",
-      "status": "aprovado",
+      "status": "publicado",
       "legenda": "3 detalhes bobos que fazem o cliente sumir, e você nem percebe.\n\nMuitas vezes você não perde clientes por ser ruim no que faz. Perde por coisas pequenas que parecem inofensivas.\n\n1. Tempo de resposta no WhatsApp: quem chama um profissional geralmente tem um problema urgente e manda mensagem para várias pessoas ao mesmo tempo. Quem responde primeiro sai na frente.\n\n2. Perfil que não explica nada: quando a pessoa entra no seu perfil, ela precisa entender na hora com o que você trabalha e como pode ajudar ela. Se ela tem dificuldade de entender, ela pula fora.\n\n3. A pergunta \"quanto custa?\": se você responde só com um número, entra numa guerra de preços. Trabalhe seu posicionamento, mostre exatamente o que você faz e tenha um diferencial claro. Quando a pessoa enxerga a transformação que seu trabalho gera, e não só o valor, ela para de contestar o preço.\n\nAlguma dessas coisas já aconteceu na sua empresa? Comenta aqui. E segue para não perder os próximos conteúdos.",
-      "aprovado_em": "2026-12-03T08:33:00-03:00"
+      "aprovado_em": "2026-12-03T08:33:00-03:00",
+      "media_id": "18134785426794510",
+      "publicado_em": "2026-12-03T09:20:41-03:00"
     }
   ]
 }
