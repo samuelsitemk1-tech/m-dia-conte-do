@@ -49,6 +49,16 @@ a{color:inherit}
 .btn-dark{background:var(--deep);color:var(--paper)}
 .btn-dark .arrow{background:var(--lime);color:var(--deep)}
 
+.proof{margin-top:20px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--lime);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--soft)}
+.proof b{color:var(--deep)}
+.free-head{margin-top:32px;text-align:center}
+.free-head h2{font-size:22px;font-weight:800}
+.free-head p{color:var(--soft);font-size:14px;margin-top:4px}
+.free-head + .hero{margin-top:16px}
+.hero + .hero{margin-top:14px}
+.hero-alt{background:var(--mid)}
+.pains{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.pains li{font-size:14px;background:#E4F7C4;border-radius:10px;padding:6px 10px}
 /* momentos */
 .ask{margin-top:40px;text-align:center}
 .ask h2{font-size:22px;font-weight:800}
@@ -82,35 +92,47 @@ footer nav svg{width:18px;height:18px}
     <p>Sou o Samuel, estrategista de aquisição. Ajudo quem vende serviço a montar do zero uma estrutura pra atrair clientes de forma previsível.</p>
   </header>
 
+  <p class="proof"><b>Bastidores:</b> estou aplicando essa estrutura do zero no meu próprio perfil, sem anúncio. Você acompanha tudo por aqui.</p>
+
+  <section class="free-head">
+    <h2>Comece pelos materiais gratuitos</h2>
+    <p>Escolha o que mais parece com o seu momento.</p>
+  </section>
+
   <section class="hero">
-    <span class="label">Comece por aqui · grátis</span>
-    <h2>A estrutura que eu uso pra conseguir <span>clientes com conteúdo</span></h2>
-    <p>O passo a passo, do perfil novo ao primeiro cliente, sem depender de seguidores nem de anúncio.</p>
+    <span class="label">Grátis · Atrair clientes novos</span>
+    <h2>Quer atrair cliente novo <span>com conteúdo?</span></h2>
+    <p>A estrutura que eu uso, do perfil novo ao primeiro cliente, sem depender de seguidores nem de anúncio.</p>
     <ul>
       <li>Como o conteúdo vira conversa e a conversa vira cliente</li>
       <li>Pensada pra quem tem pouco ou nenhum investimento</li>
       <li>Você adapta pro seu negócio e começa hoje</li>
     </ul>
-    <a class="btn btn-lime" href="https://osamuestrategista.netlify.app/?utm_source=ig&amp;utm_medium=bio&amp;utm_content=destaque">
+    <a class="btn btn-lime" href="https://osamuestrategista.netlify.app/?utm_source=ig&amp;utm_medium=bio&amp;utm_content=material">
       Quero o material gratuito <span class="arrow" aria-hidden="true">→</span>
     </a>
   </section>
 
+  <section class="hero hero-alt">
+    <span class="label">Grátis · Vender pra quem já conhece você</span>
+    <h2>Tem contatos parados <span>no WhatsApp?</span></h2>
+    <p>Clientes que sumiram, orçamentos que não fecharam. Um guia pra transformar esse histórico em vendas ainda esta semana.</p>
+    <ul>
+      <li>Calcule quanto vale o seu histórico de conversas</li>
+      <li>Mensagens prontas pra retomar o contato</li>
+      <li>Plano de 7 dias pra aplicar</li>
+    </ul>
+    <a class="btn btn-lime" href="https://claude.ai/artifact/4HNa9ZdcoFyjraBYDBC8L3?utm_source=ig&amp;utm_medium=bio&amp;utm_content=resgate">
+      Quero o guia gratuito <span class="arrow" aria-hidden="true">→</span>
+    </a>
+  </section>
+
   <section class="ask">
-    <h2>Em que momento você está?</h2>
-    <p>Escolha o que mais parece com você agora.</p>
+    <h2>Prefere ajuda direta?</h2>
+    <p>Me chama no WhatsApp pelo caminho que faz mais sentido pra você.</p>
   </section>
 
   <div class="cards">
-    <article class="card">
-      <span class="label">Guia prático</span>
-      <h3>Tenho uma lista de contatos antigos parada no WhatsApp</h3>
-      <p>Clientes que sumiram, orçamentos que não fecharam. Um guia pra transformar esse histórico em vendas esta semana.</p>
-      <a class="btn btn-dark" href="https://claude.ai/artifact/4HNa9ZdcoFyjraBYDBC8L3?utm_source=ig&amp;utm_medium=bio&amp;utm_content=resgate">
-        Quero resgatar esses clientes <span class="arrow" aria-hidden="true">→</span>
-      </a>
-    </article>
-
     <article class="card">
       <span class="label">Diagnóstico gratuito</span>
       <h3>Dependo de indicação e quero entender o que falta</h3>
@@ -122,11 +144,16 @@ footer nav svg{width:18px;height:18px}
 
     <article class="card">
       <span class="label">Serviço pontual</span>
-      <h3>Preciso de uma parte específica da estrutura</h3>
-      <p>Você escolhe o que o seu negócio precisa agora e eu monto com você.</p>
-      <div class="tags"><span>Site</span><span>Instagram</span><span>Google Meu Negócio</span><span>Prospecção ativa</span><span>Automações</span></div>
-      <a class="btn btn-dark" href="https://wa.me/5531996114971?text=Oi%2C%20Samuel!%20Vim%20pelo%20link%20da%20bio%20e%20preciso%20de%20ajuda%20com%20uma%20parte%20espec%C3%ADfica%20do%20meu%20marketing.">
-        Quero saber mais <span class="arrow" aria-hidden="true">→</span>
+      <h3>Tenho um problema específico pra resolver</h3>
+      <ul class="pains">
+        <li>“Meu Instagram não traz cliente.”</li>
+        <li>“Ninguém me acha no Google.”</li>
+        <li>“Não tenho site, ou ele não vende.”</li>
+        <li>“Não tenho tempo pra ir atrás de cliente.”</li>
+      </ul>
+      <p>Se alguma dessas é a sua, eu resolvo essa parte com você.</p>
+      <a class="btn btn-dark" href="https://wa.me/5531996114971?text=Oi%2C%20Samuel!%20Vim%20pelo%20link%20da%20bio%20e%20tenho%20um%20problema%20espec%C3%ADfico%20no%20meu%20marketing.">
+        Quero resolver isso <span class="arrow" aria-hidden="true">→</span>
       </a>
     </article>
   </div>
