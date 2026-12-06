@@ -106,10 +106,11 @@
       "pasta": "carrosseis/2026-12-05-novidades-instagram",
       "imagens": 10,
       "data_hora": "2026-12-05T09:00:00-03:00",
-      "status": "aprovado",
+      "status": "publicado",
       "aprovado_em": "2026-12-04T07:04:00-03:00",
       "legenda": "\"O algoritmo do Instagram mudou de novo.\" Mudou mesmo?\n\nToda semana aparece alguém dizendo isso. Fui atrás do que o Instagram anunciou de verdade nas últimas semanas, e a resposta é: nenhuma mudança oficial no algoritmo.\n\nO que mudou foram as regras em volta dele. E algumas mexem direto no seu alcance.\n\n// O que mudou de verdade\n\n01. Imagem feita com IA agora precisa de aviso\nDesde 02/12, foto realista criada com IA precisa do rótulo \"feito com IA\", e não só vídeo. Sem o rótulo, o post pode parar de ser recomendado pra quem não te segue. Se acontecer várias vezes, o perfil inteiro pode perder a recomendação.\n-> Usou IA pra criar a foto do consultório, do \"cliente feliz\" ou do antes e depois? Marque o rótulo na hora de postar.\n\n02. Seu conteúdo original ganhou proteção\nDesde 17/11, criadores que se encaixam nas regras podem acompanhar quem copia seus vídeos no Instagram e no Facebook, e esconder a cópia ou colocar um crédito \"original de\" apontando pra você.\n\n03. Errou no Story? Dá pra editar\nVocê tem 15 minutos depois de postar pra corrigir, sem apagar e perder as visualizações.\n\n04. O editor do Instagram chegou no computador\nO Edits ganhou versão pra Mac. É gratuito e exporta sem marca d'água. Pra Windows, ainda não.\n\n05. Vídeos de até 90 minutos\nAinda em teste com alguns criadores, sem data confirmada pra todo mundo no Brasil.\n\n// E a Muse?\nA IA nova da Meta já chegou no Brasil (app, site e WhatsApp), mas dentro do Instagram ela ainda só funciona nos EUA e no Canadá.\n\nO algoritmo não mudou. Quem posta com consistência e conteúdo próprio continua no mesmo jogo de sempre.\n\nManda pra aquele amigo que jura que o algoritmo muda toda semana.",
-      "observacao": "API aceita só 10 imagens; resumo e CTA juntos no slide 10 (escolha do Samuel em 06/12)."
+      "observacao": "API aceita só 10 imagens; resumo e CTA juntos no slide 10 (escolha do Samuel em 06/12). Publicado em 06/12 (atrasou por causa do limite de 10). media_id ainda não lido: a API estourou o tempo e o cache do Windsor não tinha o post; Samuel confirmou no perfil.",
+      "publicado_em": "2026-12-06T08:26:00-03:00"
     }
   ]
 }
