@@ -212,6 +212,24 @@ input[type=date].inp{min-height:52px;-webkit-appearance:none;appearance:none}
 .install .btn{height:48px;margin-top:12px}
 
 /* ---- v2 ---- */
+.eq{display:flex;flex-direction:column;gap:2px;background:rgba(0,0,0,.22);border-radius:16px;padding:6px 12px}
+.eq div{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:14px}
+.eq div+div{border-top:1px solid rgba(255,255,255,.06)}
+.eq span{color:#B7CABF;display:flex;align-items:center;gap:8px}
+.eq b{font-weight:700}
+.eqbtn{margin-top:10px;width:100%;padding:11px;border-radius:14px;border:1.5px dashed rgba(214,255,79,.5);color:var(--lime);font-weight:600;font-size:14px}
+.dirbar{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px 2px;margin-top:10px}
+.dirbar>div:first-child{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px}
+.dirbar span{color:var(--muted)}
+.dirbar em{font-style:normal;color:var(--faint);font-weight:500}
+.dirbar .prog{background:var(--bg2);height:6px}
+.daybig em{margin-left:auto;font-style:normal;font-size:12.5px;font-weight:700;color:var(--lime);background:rgba(214,255,79,.1);padding:3px 9px;border-radius:999px;align-self:center}
+.daybig em.neg{color:var(--red)!important;background:rgba(255,122,107,.12)}
+.recv{display:flex;gap:8px;overflow-x:auto;margin:0 -18px 4px;padding:0 18px;scrollbar-width:none}
+.recv button{flex:none;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px}
+.recv button.on{border-color:var(--lime);background:#1E3127}
+.recv b{display:block;font-size:14px}
+.recv span{font-size:12px;color:var(--muted)}
 .prog{height:8px;border-radius:9px;background:rgba(0,0,0,.28);margin:0 0 14px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--lime);border-radius:9px;transition:width .4s}
 .ag{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 10px;border-bottom:1px solid var(--line);width:100%;text-align:left}
@@ -231,6 +249,7 @@ input[type=date].inp{min-height:52px;-webkit-appearance:none;appearance:none}
 .tag.late{background:rgba(255,122,107,.16);color:var(--red)}
 .tag.today{background:rgba(214,255,79,.16);color:var(--lime)}
 .tag.next{background:rgba(92,200,255,.14);color:#8FD8FF}
+.ag .tx b .tag{display:inline-block;font-size:10.5px;vertical-align:2px}.ag .tx b .tag.late{color:var(--red)}.ag .tx b .tag.next{color:#8FD8FF}.ag .tx b .tag.today{color:var(--lime)}
 .daybig{display:flex;align-items:baseline;gap:8px;margin:18px 4px 8px}
 .daybig b{font-size:22px;font-weight:800}
 .daybig span{font-size:12px;color:var(--faint);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
@@ -319,12 +338,13 @@ function defaults(){
     {id:uid(),nome:'Investimentos',emoji:'📈',cor:'#D6FF4F'},
     {id:uid(),nome:'Cartão de crédito',emoji:'💳',cor:'#FF7A6B'},
     {id:uid(),nome:'Lazer',emoji:'🎉',cor:'#FF9EC7'},
-  ],itens:[],feitos:{},entradas:[]};
+  ],itens:[],previstas:[],feitos:{},entradas:[]};
 }
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S){S=defaults();
   try{const old=JSON.parse(localStorage.getItem('potes-app-v1'));if(old&&old.potes&&old.potes.length)S.destinos=old.potes.filter(p=>!p.arq).map(p=>({id:p.id,nome:p.nome,emoji:p.emoji,cor:p.cor}))}catch(e){}}
+S.previstas??=[];
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const destById=id=>S.destinos.find(d=>d.id===id)||{nome:'Sem destino',emoji:'❔',cor:'#5C6F67'};
 
@@ -355,6 +375,15 @@ function occ(ym){
     out.push({key,it,date,done:!!S.feitos[key]});
   }
   return out.sort((a,b)=>a.date.localeCompare(b.date)||b.it.valor-a.it.valor);
+}
+function occPrev(ym){
+  const [y,m]=ym.split('-').map(Number),last=new Date(y,m,0).getDate(),out=[];
+  for(const it of S.previstas){let date=null;
+    if(it.rec){if(it.desde&&ym<it.desde)continue;date=`${ym}-${String(Math.min(it.dia,last)).padStart(2,'0')}`}
+    else if(it.data&&it.data.slice(0,7)===ym)date=it.data;
+    if(!date)continue;const key='p:'+it.id+'|'+ym;
+    out.push({key,it,date,recebido:S.entradas.some(e=>e.prev===key)});}
+  return out.sort((a,b)=>a.date.localeCompare(b.date));
 }
 function groupByDest(lines){
   const g={};for(const l of lines){(g[l.destino]??={tot:0,itens:[]}).tot+=l.valor;g[l.destino].itens.push(l)}
@@ -401,39 +430,59 @@ function agRow(o,showDate){
     <div class="vl num">${money(o.it.valor)}</div></button></div>`;
 }
 function renderHome(){
-  const ym=ymOf(cur),os=occ(ym);
-  const tot=os.reduce((a,o)=>a+o.it.valor,0),feito=os.filter(o=>o.done).reduce((a,o)=>a+o.it.valor,0),falta=tot-feito;
+  const ym=ymOf(cur),os=occ(ym),ps=occPrev(ym).filter(p=>!p.recebido),es=S.entradas.filter(e=>e.data.slice(0,7)===ym);
+  const tot=os.reduce((a,o)=>a+o.it.valor,0),feito=os.filter(o=>o.done).reduce((a,o)=>a+o.it.valor,0);
+  const caiuV=es.reduce((a,e)=>a+e.valor,0),vai=ps.reduce((a,p)=>a+p.it.valor,0),sobra=caiuV+vai-tot;
   let h=`<div class="hero">
-    <div class="lbl">Planejado pra ${monthName(ym)}</div>
-    <div class="big num"><small>R$</small>${esc(money(tot).replace(/R\$\s?/,''))}</div>
-    <div class="prog"><i style="width:${tot?feito/tot*100:0}%"></i></div>
-    <div class="row">
-      <div class="pill"><div class="k"><span class="dot" style="background:var(--lime)"></span>Já direcionado</div><div class="v num">${money(feito)}</div></div>
-      <div class="pill"><div class="k"><span class="dot" style="background:var(--red)"></span>Falta direcionar</div><div class="v num">${money(falta)}</div></div>
-    </div></div>`;
+    <div class="lbl">${sobra<0?'Vai faltar':'Vai sobrar'} em ${monthName(ym)}</div>
+    <div class="big num" style="${sobra<0?'color:#FFB3A9':''}"><small>R$</small>${esc(money(Math.abs(sobra)).replace(/R\$\s?/,''))}</div>
+    <div class="eq">
+      <div><span><i class="dot" style="background:var(--green)"></i>Caiu</span><b class="num">${money(caiuV)}</b></div>
+      <div><span><i class="dot" style="background:#8FD8FF"></i>Vai cair</span><b class="num">${money(vai)}</b></div>
+      <div><span><i class="dot" style="background:var(--red)"></i>Compromissos</span><b class="num">−${money(tot)}</b></div>
+    </div>
+    ${!caiuV&&!vai?'<button class="eqbtn" id="addPrev">+ Anotar quanto vai cair (salário, cliente…)</button>':''}
+  </div>`;
+  if(tot)h+=`<div class="dirbar"><div><span>Já direcionado</span><b class="num">${money(feito)} <em>de ${money(tot)}</em></b></div><div class="prog"><i style="width:${feito/tot*100}%"></i></div></div>`;
   if(!S.welcomed||!S.itens.length){
     h+=`<div class="install" style="margin-top:14px"><b>Como funciona 👇</b><br>
-      1. Anote seus compromissos: <b>“R$ 300 vai pra Reserva dia 28”</b>, “aluguel R$ 1.200 dia 10”…<br>
-      2. Quando o dinheiro <b>cair</b>, toque no <b>+</b> → <b>Caiu dinheiro</b>.<br>
-      3. O app te mostra <b>quanto mandar pra cada destino</b> e quanto sobra livre.
+      1. Anote quanto <b>vai cair</b> e quando (ex: salário R$ 3.000 dia 5).<br>
+      2. Anote seus compromissos: <b>“R$ 300 vai pra Reserva dia 28”</b>.<br>
+      3. O app mostra <b>quanto vai sobrar</b> e, quando o dinheiro cair, <b>quanto mandar pra cada destino</b>.
       <button class="btn" id="firstItem">Anotar meu primeiro compromisso</button></div>`;
   }
-  if(os.length){
+  const ev=[...es.map(e=>({t:'e',date:e.data,v:e.valor,e})),...ps.map(p=>({t:'p',date:p.date,v:p.it.valor,p})),...os.map(o=>({t:'c',date:o.date,v:-o.it.valor,o}))]
+    .sort((a,b)=>a.date.localeCompare(b.date)||(a.v<0)-(b.v<0));
+  if(ev.length){
     h+=`<div class="sec"><h2>Agenda do mês</h2><button id="addIt">+ Anotar</button></div>`;
-    let day='';
-    for(const o of os){if(o.date!==day){if(day)h+='</div>';day=o.date;const dd=parse(day);
-      h+=`<div class="daybig"><b>Dia ${dd.getDate()}</b><span>${day===today()?'hoje':wd(day)}</span></div><div class="list">`}h+=agRow(o)}
-    h+='</div>';
+    let run=0;const days=[...new Set(ev.map(x=>x.date))];
+    for(const day of days){
+      const list=ev.filter(x=>x.date===day);run+=list.reduce((a,x)=>a+x.v,0);const dd=parse(day);
+      h+=`<div class="daybig"><b>Dia ${dd.getDate()}</b><span>${day===today()?'hoje':wd(day)}</span><em class="num ${run<0?'neg':''}">${run<0?'falta '+money(-run):'sobra '+money(run)}</em></div><div class="list">`;
+      for(const x of list)h+=x.t==='c'?agRow(x.o):x.t==='e'?entRow(x.e):prevRow(x.p);
+      h+='</div>';
+    }
+    h+=`<p class="hint">“Sobra” ao lado de cada dia = tudo que caiu ou vai cair até ali, menos os compromissos até ali.</p>`;
+  }else if(S.itens.length)h+=`<div class="empty" style="margin-top:16px"><div class="e">🗓️</div>Nada planejado pra este mês.</div>`;
+  if(os.length){
     const g=groupByDest(os.map(o=>({destino:o.it.destino,valor:o.it.valor,done:o.done})));
     h+=`<div class="sec"><h2>Por destino</h2></div><div class="dests">${g.map(([k,v])=>{const d=destById(k),f=v.itens.filter(x=>x.done).reduce((a,x)=>a+x.valor,0);
       return `<button class="dcard" data-dest="${k}">${icon(d,34)}<div class="nm">${esc(d.nome)}</div><div class="sd num">${money(v.tot)}</div>
       <div class="bar"><i style="width:${v.tot?f/v.tot*100:0}%;background:${d.cor}"></i></div><div class="meta">${f>=v.tot?'✓ tudo enviado':'falta '+money(v.tot-f)}</div></button>`}).join('')}</div>`;
-  }else if(S.itens.length){
-    h+=`<div class="empty" style="margin-top:16px"><div class="e">🗓️</div>Nada planejado pra este mês.</div>`;
   }
   $('#v-home').innerHTML=h;
   const fi=$('#firstItem');if(fi)fi.onclick=()=>{S.welcomed=true;save();editItem(null)};
-  const ai=$('#addIt');if(ai)ai.onclick=()=>editItem(null);
+  const ai=$('#addIt');if(ai)ai.onclick=addMenu;
+  const ap=$('#addPrev');if(ap)ap.onclick=()=>editItem(null,null,'prev');
+}
+function entRow(e){
+  return `<div class="ag"><span class="chk" style="background:var(--green);border-color:var(--green);color:#0B1512">${CHECK.replace('<svg ','<svg style="opacity:1" ')}</span>
+    <button class="open" data-ent="${e.id}"><div class="ic" style="background:rgba(107,227,154,.15)">💵</div><div class="tx"><b>${esc(e.desc||'Entrada')}</b><span>caiu</span></div><div class="vl num in">+${money(e.valor)}</div></button></div>`;
+}
+function prevRow(p){
+  const late=p.date<today();
+  return `<div class="ag"><button class="chk" data-recv="${p.key}" aria-label="Caiu">${CHECK}</button>
+    <button class="open" data-prev="${p.it.id}"><div class="ic" style="background:rgba(92,200,255,.12);border:1.5px dashed rgba(143,216,255,.45)">💵</div><div class="tx"><b>${esc(p.it.nome||'Entrada')}${late?'<span class="tag late">não caiu?</span>':'<span class="tag next">vai cair</span>'}</b><span>previsto</span></div><div class="vl num" style="color:#8FD8FF">+${money(p.it.valor)}</div></button></div>`;
 }
 function renderEnt(){
   const ym=ymOf(cur),list=S.entradas.filter(e=>e.data.slice(0,7)===ym).sort((a,b)=>b.data.localeCompare(a.data)||b.ts-a.ts);
@@ -443,12 +492,14 @@ function renderEnt(){
     <div class="pill"><div class="k">Direcionado</div><div class="v num">${money(dir)}</div></div>
     <div class="pill"><div class="k">Sobrou livre</div><div class="v num" style="color:var(--lime)">${money(tot-dir)}</div></div></div></div>
     <button class="btn" id="caiuBtn" style="margin-top:14px">💵 Caiu dinheiro</button>`;
+  const pend=occPrev(ym).filter(p=>!p.recebido);
+  h+=`<div class="sec"><h2>Vai cair</h2><button id="addPrev2">+ Anotar</button></div>`+(pend.length?`<div class="list">${pend.map(prevRow).join('')}</div>`:`<div class="empty" style="padding:20px">Anote o dinheiro que você espera receber (salário, clientes…) pra o app calcular quanto vai sobrar.</div>`);
   if(!list.length)h+=`<div class="empty" style="margin-top:16px"><div class="e">💸</div>Nenhuma entrada em ${monthName(ym)}.<br>Quando o dinheiro cair, registre aqui pra saber pra onde mandar.</div>`;
   else{h+=`<div class="subh">Entradas de ${monthName(ym)}</div>`;
     h+=list.map(e=>{const dir=e.linhas.reduce((a,l)=>a+l.valor,0),g=groupByDest(e.linhas);
       return `<button class="ent" data-ent="${e.id}"><div class="h"><div><b>${esc(e.desc||'Entrada')}</b><div class="s">${fmtDay(e.data)} · ${e.linhas.length} compromisso${e.linhas.length!==1?'s':''} · sobra ${money(e.valor-dir)}</div></div><div class="v num">+${money(e.valor)}</div></div>
       <div class="stack" style="margin:12px 0 0">${g.map(([k,v])=>`<i style="flex:${v.tot};background:${destById(k).cor}"></i>`).join('')}${e.valor-dir>0?`<i style="flex:${e.valor-dir};background:#2B4A3D"></i>`:''}</div></button>`}).join('');}
-  $('#v-ent').innerHTML=h;$('#caiuBtn').onclick=()=>caiu();
+  $('#v-ent').innerHTML=h;$('#caiuBtn').onclick=()=>caiu();$('#addPrev2').onclick=()=>editItem(null,null,'prev');
 }
 function renderDest(){
   const ym=ymOf(cur),os=occ(ym);
@@ -464,6 +515,7 @@ function renderSet(){
   let h='';
   if(!standalone)h+=`<div class="install"><b>📲 Coloque na tela inicial</b><br>${ios?'No Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.':'No Chrome, toque nos <b>⋮</b> e em <b>Instalar app</b>.'}${deferredPrompt?'<button class="btn" id="instBtn">Instalar agora</button>':''}</div>`;
   h+=`<div class="sec"><h2>Você</h2></div><input class="inp" id="nomeIn" placeholder="Seu nome (opcional)" value="${esc(S.nome)}" maxlength="24">`;
+  h+=`<div class="sec"><h2>Dinheiro previsto</h2></div><div class="list">${S.previstas.length?S.previstas.map(it=>`<button class="item" data-prev="${it.id}"><div class="ic" style="background:rgba(92,200,255,.12)">💵</div><div class="tx"><b>${esc(it.nome||'Entrada')}</b><span>${it.rec?'todo dia '+it.dia:fmtDay(it.data)}</span></div><div class="vl num" style="color:#8FD8FF">+${money(it.valor)}</div></button>`).join(''):'<div class="item" style="color:var(--muted)">Nenhum ainda.</div>'}</div>`;
   h+=`<div class="sec"><h2>Compromissos anotados</h2></div><div class="list">${S.itens.length?[...S.itens].sort((a,b)=>(a.rec?a.dia:31)-(b.rec?b.dia:31)).map(it=>{const d=destById(it.destino);
     return `<button class="item" data-item="${it.id}">${icon(d,40)}<div class="tx"><b>${esc(it.nome||d.nome)}</b><span>→ ${esc(d.nome)} · ${it.rec?'todo dia '+it.dia:fmtDay(it.data)}</span></div><div class="vl num">${money(it.valor)}</div></button>`}).join(''):'<div class="item" style="color:var(--muted)">Nenhum ainda.</div>'}</div>`;
   h+=`<div class="sec"><h2>Seus dados</h2></div><div class="list set">
@@ -489,44 +541,46 @@ function addMenu(){
   buzz();
   openSheet('O que você quer fazer?',`<div class="choose">
     <button data-a="caiu"><div class="ic" style="background:rgba(107,227,154,.15)">💵</div><div><b>Caiu dinheiro</b><span>Veja pra onde mandar cada valor</span></div></button>
+    <button data-a="prev"><div class="ic" style="background:rgba(92,200,255,.15)">📅</div><div><b>Vai cair dinheiro</b><span>Salário, cliente… pra calcular a sobra</span></div></button>
     <button data-a="item"><div class="ic" style="background:rgba(214,255,79,.14)">🗓️</div><div><b>Anotar compromisso</b><span>Ex: R$ 300 pra Reserva dia 28</span></div></button></div>`,b=>{
-    b.querySelector('[data-a=caiu]').onclick=()=>caiu();b.querySelector('[data-a=item]').onclick=()=>editItem(null)});
+    b.querySelector('[data-a=caiu]').onclick=()=>caiu();b.querySelector('[data-a=prev]').onclick=()=>editItem(null,null,'prev');b.querySelector('[data-a=item]').onclick=()=>editItem(null)});
 }
 function destPicker(sel){
   return `<div class="pick" id="pk">${S.destinos.map(d=>`<button data-k="${d.id}" class="${d.id===sel?'on':''}"><span class="e">${esc(d.emoji)}</span><div style="min-width:0"><b>${esc(d.nome)}</b></div></button>`).join('')}
     <button data-new="1"><span class="e">＋</span><div><b>Novo destino</b></div></button></div>`;
 }
-function editItem(id,draft){
-  const it=draft||(id?{...S.itens.find(i=>i.id===id)}:{id:uid(),nome:'',valor:0,destino:null,rec:true,dia:Math.min(28,new Date().getDate()),data:today()});
-  const isNew=!S.itens.some(i=>i.id===it.id);
-  openSheet(isNew?'Anotar compromisso':'Editar compromisso',`
-    <div class="amount"><label>Quanto?</label><input id="amt" placeholder="R$ 0,00"></div>
-    <div class="field"><label>Vai pra onde?</label>${destPicker(it.destino)}</div>
-    <div class="field"><label>O que é? (opcional)</label><input class="inp" id="nm" value="${esc(it.nome)}" placeholder="Ex: Aluguel, guardar pra viagem, fatura" maxlength="40"></div>
+function editItem(id,draft,kind){
+  const P=kind==='prev'||(id&&S.previstas.some(i=>i.id===id)),L=()=>P?S.previstas:S.itens;
+  const it=draft||(id?{...L().find(i=>i.id===id)}:{id:uid(),nome:'',valor:0,destino:null,rec:true,dia:Math.min(28,new Date().getDate()),data:today()});
+  const isNew=!L().some(i=>i.id===it.id),noun=P?'dinheiro previsto':'compromisso';
+  openSheet(P?(isNew?'Vai cair dinheiro':'Editar previsão'):(isNew?'Anotar compromisso':'Editar compromisso'),`
+    <div class="amount"><label>${P?'Quanto vai cair?':'Quanto?'}</label><input id="amt" placeholder="R$ 0,00"></div>
+    ${P?'':`<div class="field"><label>Vai pra onde?</label>${destPicker(it.destino)}</div>`}
+    <div class="field"><label>${P?'De onde vem?':'O que é? (opcional)'}</label><input class="inp" id="nm" value="${esc(it.nome)}" placeholder="${P?'Ex: Salário, cliente X, aluguel recebido':'Ex: Aluguel, guardar pra viagem, fatura'}" maxlength="40"></div>
     <div class="field"><label>Quando?</label><div class="seg"><button data-r="1" class="${it.rec?'on':''}">Todo mês</button><button data-r="0" class="${it.rec?'':'on'}">Só uma vez</button></div></div>
     <div class="field" id="recBox" style="${it.rec?'':'display:none'}"><label>Em qual dia do mês?</label><div class="days">${Array.from({length:31},(_,i)=>`<button data-d="${i+1}" class="${it.dia===i+1?'on':''}">${i+1}</button>`).join('')}</div>
       <p class="hint">Em meses mais curtos, dia 29–31 cai no último dia do mês.</p></div>
     <div class="field" id="oneBox" style="${it.rec?'display:none':''}"><label>Data</label><input class="inp" type="date" id="dt" value="${it.data||today()}"></div>
     <button class="btn" id="ok">${isNew?'Anotar':'Salvar'}</button>
-    ${isNew?'':'<button class="btn danger" id="del">Excluir compromisso</button>'}`,b=>{
+    ${isNew?'':`<button class="btn danger" id="del">Excluir ${noun}</button>`}`,b=>{
     const amt=moneyInput(b.querySelector('#amt'),it.valor);
     if(isNew&&!it.valor)setTimeout(()=>amt.focus(),350);
     const sync=()=>{it.valor=cents(amt);it.nome=b.querySelector('#nm').value;it.data=b.querySelector('#dt').value||today()};
-    b.querySelectorAll('#pk [data-k]').forEach(x=>x.onclick=()=>{b.querySelectorAll('#pk button').forEach(y=>y.classList.toggle('on',y===x));it.destino=x.dataset.k;buzz(5)});
-    b.querySelector('#pk [data-new]').onclick=()=>{sync();editDest(null,nd=>{it.destino=nd;editItem(id,it)})};
+    if(!P){b.querySelectorAll('#pk [data-k]').forEach(x=>x.onclick=()=>{b.querySelectorAll('#pk button').forEach(y=>y.classList.toggle('on',y===x));it.destino=x.dataset.k;buzz(5)});
+    b.querySelector('#pk [data-new]').onclick=()=>{sync();editDest(null,nd=>{it.destino=nd;editItem(id,it)})};}
     b.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{it.rec=x.dataset.r==='1';b.querySelectorAll('[data-r]').forEach(y=>y.classList.toggle('on',y===x));
       b.querySelector('#recBox').style.display=it.rec?'':'none';b.querySelector('#oneBox').style.display=it.rec?'none':''});
     b.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{it.dia=+x.dataset.d;b.querySelectorAll('[data-d]').forEach(y=>y.classList.toggle('on',y===x));buzz(4)});
     b.querySelector('#ok').onclick=()=>{sync();it.nome=it.nome.trim();
-      if(!it.valor){toast('Coloque o valor');return}if(!it.destino){toast('Escolha pra onde vai');return}
+      if(!it.valor){toast('Coloque o valor');return}if(!P&&!it.destino){toast('Escolha pra onde vai');return}
       if(it.rec&&!it.desde)it.desde=ymOf(new Date());
-      const i=S.itens.findIndex(x=>x.id===it.id);if(i>=0)S.itens[i]=it;else S.itens.push(it);
+      const i=L().findIndex(x=>x.id===it.id);if(i>=0)L()[i]=it;else L().push(it);
       S.welcomed=true;save();closeSheet();
       const when=it.rec?`todo dia ${it.dia}`:fmtDay(it.data);
       if(!it.rec&&it.data.slice(0,7)!==ymOf(cur)){cur=parse(it.data);cur.setDate(1)}
-      goto('home');render();buzz(15);toast(`${money(it.valor)} → ${destById(it.destino).nome}, ${when}`)};
+      goto('home');render();buzz(15);toast(P?`+${money(it.valor)} vai cair ${it.rec?'todo dia '+it.dia:fmtDay(it.data)}`:`${money(it.valor)} → ${destById(it.destino).nome}, ${when}`)};
     const del=b.querySelector('#del');if(del)del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Toque de novo pra excluir';return}
-      S.itens=S.itens.filter(x=>x.id!==it.id);save();closeSheet();render();toast('Compromisso excluído')};
+      if(P)S.previstas=S.previstas.filter(x=>x.id!==it.id);else S.itens=S.itens.filter(x=>x.id!==it.id);save();closeSheet();render();toast('Excluído')};
   });
 }
 function editDest(id,after){
@@ -562,13 +616,20 @@ function verDest(id){
 
 /* ---- caiu dinheiro ---- */
 function caiu(pre){
-  openSheet('Caiu dinheiro',`<div class="amount"><label>Quanto caiu?</label><input id="amt" placeholder="R$ 0,00"></div>
+  pre=pre||{};
+  const yms=[...new Set([ymOf(new Date()),ymOf(cur)])],pend=yms.flatMap(occPrev).filter(p=>!p.recebido);
+  openSheet('Caiu dinheiro',`${pend.length?`<div class="subh" style="margin-top:0">Era um destes?</div><div class="recv">${pend.map(p=>`<button data-pk="${p.key}" class="${pre.prev===p.key?'on':''}"><b class="num">${money(p.it.valor)}</b><span>${esc(p.it.nome||'Entrada')} · dia ${parse(p.date).getDate()}</span></button>`).join('')}</div>`:''}
+    <div class="amount"><label>Quanto caiu?</label><input id="amt" placeholder="R$ 0,00"></div>
     <div class="field"><label>De onde veio?</label><input class="inp" id="desc" placeholder="Ex: Salário, cliente, pix" maxlength="40" value="${esc(pre?.desc||'')}"></div>
     <div class="field"><label>Quando</label><input class="inp" type="date" id="dt" value="${pre?.data||today()}"></div>
     <button class="btn" id="next" disabled>Pra onde mando? →</button>`,b=>{
     const amt=moneyInput(b.querySelector('#amt'),pre?.valor||0),nx=b.querySelector('#next');
-    nx.disabled=!cents(amt);amt.addEventListener('money',e=>nx.disabled=!e.detail);setTimeout(()=>amt.focus(),350);
-    nx.onclick=()=>plano({valor:cents(amt),desc:b.querySelector('#desc').value.trim(),data:b.querySelector('#dt').value||today()});
+    nx.disabled=!cents(amt);amt.addEventListener('money',e=>nx.disabled=!e.detail);if(!pre.valor)setTimeout(()=>amt.focus(),350);
+    let prev=pre.prev||null;
+    b.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{const on=prev!==x.dataset.pk;prev=on?x.dataset.pk:null;
+      b.querySelectorAll('[data-pk]').forEach(y=>y.classList.toggle('on',on&&y===x));buzz(5);
+      if(on){const p=pend.find(q=>q.key===prev);amt.dataset.c=p.it.valor;amt.value=money(p.it.valor);nx.disabled=false;b.querySelector('#desc').value=p.it.nome||''}});
+    nx.onclick=()=>plano({valor:cents(amt),desc:b.querySelector('#desc').value.trim(),data:b.querySelector('#dt').value||today(),prev});
   });
 }
 function plano(e){
@@ -582,7 +643,7 @@ function plano(e){
       <div class="vl num" style="text-decoration:none;opacity:1">${money(o.it.valor)}</div></div>`};
   const now=cand.filter(o=>!o.prox),later=cand.filter(o=>o.prox);
   openSheet('Pra onde mandar',`<div class="remain"><div class="box" id="rb"></div></div>
-    <div class="subh" style="margin-top:4px">Mande assim</div><div class="send" id="send"></div>
+    <p class="hint" id="mes" style="margin:0 2px 6px"></p><div class="subh" style="margin-top:4px">Mande assim</div><div class="send" id="send"></div>
     ${cand.length?`<p class="hint">Já marquei os compromissos de ${monthName(ym)} que cabem em <b>${money(e.valor)}</b>, na ordem das datas. Toque pra marcar ou desmarcar.</p>`:''}
     ${now.length?`<div class="subh">Pendentes de ${monthName(ym)}</div><div class="list">${now.map(row).join('')}</div>`:''}
     ${later.length?`<div class="subh">Adiantar de ${monthName(nx)}</div><div class="list">${later.map(row).join('')}</div>`:''}
@@ -596,12 +657,15 @@ function plano(e){
       b.querySelector('#send').innerHTML=g.map(([k,v])=>{const d=destById(k);return `<div class="r">${icon(d)}<div class="tx"><b>${esc(d.nome)}</b><span>${v.itens.map(x=>esc(x.nome||'')).filter(Boolean).join(', ')||v.itens.length+' compromisso'+(v.itens.length>1?'s':'')}</span></div><div class="vl num">${money(v.tot)}</div></div>`}).join('')+
         (sob>0?`<div class="r sobra"><div class="ic" style="background:rgba(214,255,79,.14)">✨</div><div class="tx"><b>Fica livre</b><span>sem compromisso</span></div><div class="vl num">${money(sob)}</div></div>`:'');
       b.querySelector('#ok').disabled=sob<0;
+      const ym2=e.data.slice(0,7),tot2=occ(ym2).reduce((a,o)=>a+o.it.valor,0),cai2=S.entradas.filter(x=>x.data.slice(0,7)===ym2).reduce((a,x)=>a+x.valor,0)+e.valor,
+        vai2=occPrev(ym2).filter(p=>!p.recebido&&p.key!==e.prev).reduce((a,p)=>a+p.it.valor,0),fim=cai2+vai2-tot2;
+      b.querySelector('#mes').innerHTML=`Fechando ${monthName(ym2)} com tudo que caiu e vai cair: <b style="color:${fim<0?'var(--red)':'var(--lime)'}">${fim<0?'vai faltar ':'vai sobrar '}${money(Math.abs(fim))}</b>`;
     };
     b.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{const k=x.dataset.k;sel.has(k)?sel.delete(k):sel.add(k);x.classList.toggle('done',sel.has(k));buzz(5);upd()});
     b.querySelector('#back').onclick=()=>caiu(e);
     const an=b.querySelector('#anot');if(an)an.onclick=()=>editItem(null);
     b.querySelector('#ok').onclick=()=>{
-      const ent={id:uid(),ts:Date.now(),valor:e.valor,desc:e.desc,data:e.data,
+      const ent={id:uid(),ts:Date.now(),valor:e.valor,desc:e.desc,data:e.data,prev:e.prev||null,
         linhas:cand.filter(o=>sel.has(o.key)).map(o=>({key:o.key,nome:o.it.nome,valor:o.it.valor,destino:o.it.destino,date:o.date}))};
       ent.linhas.forEach(l=>S.feitos[l.key]={em:ent.id,ts:Date.now()});
       S.entradas.push(ent);S.welcomed=true;save();render();buzz(20);toast('Plano confirmado');verEnt(ent.id);
@@ -636,7 +700,9 @@ $('#fab').onclick=addMenu;
 $('#mPrev').onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};
 $('#mNext').onclick=()=>{cur.setMonth(cur.getMonth()+1);render()};
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-chk],[data-item],[data-dest],[data-ent]');if(!t)return;
+  const t=e.target.closest('[data-chk],[data-item],[data-dest],[data-ent],[data-prev],[data-recv]');if(!t)return;
+  if(t.dataset.prev&&!t.closest('#sheet')){editItem(t.dataset.prev,null,'prev');return}
+  if(t.dataset.recv&&!t.closest('#sheet')){const [pid,pym]=t.dataset.recv.slice(2).split('|'),it=S.previstas.find(x=>x.id===pid);const o=occPrev(pym).find(x=>x.key===t.dataset.recv);caiu({prev:t.dataset.recv,valor:it.valor,desc:it.nome,data:o&&o.date<=today()?o.date:today()});return}
   const inSheet=!!t.closest('#sheet');
   if(t.dataset.chk){const k=t.dataset.chk;if(S.feitos[k])delete S.feitos[k];else S.feitos[k]={em:null,ts:Date.now()};save();buzz(10);
     if(inSheet){t.closest('.ag').classList.toggle('done',!!S.feitos[k]);render()}else render();}
