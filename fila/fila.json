@@ -134,9 +134,11 @@
       "video": "video.mp4",
       "capa": "capa.jpg",
       "data_hora": "2026-12-17T09:30:00-03:00",
-      "status": "agendado",
+      "status": "publicado",
       "legenda": "Semana de mandar mensagem pra desconhecido.\n\nDepois de fechar o primeiro cliente, montei uma lista com 76 empresas de nichos diferentes. Cada nicho tem um problema diferente, então cada mensagem precisa falar de um jeito.\n\nVou entrar em contato por três canais:\n1. Instagram\n2. WhatsApp\n3. E-mail\n\nO problema é que eu não tenho tempo pra falar com 76 pessoas em três lugares ao mesmo tempo. Então analisei cada perfil, escrevi a mensagem certa pra cada um e configurei o Claude pra enviar o primeiro contato. Quando a pessoa responde, quem continua a conversa sou eu.\n\nE se você acha que isso enche o saco: só enche se a mensagem não tiver nada a ver com quem recebe. Quando a pessoa precisa do que você faz, ela responde.\n\nTem uma empresa e precisa de ajuda pra trazer clientes? Me chama aqui ou entra no link da bio que eu vou te ajudar.",
-      "aprovado_em": "2026-12-17T08:40:00-03:00"
+      "aprovado_em": "2026-12-17T08:40:00-03:00",
+      "media_id": "17952721533364291",
+      "publicado_em": "2026-12-17T09:32:24-03:00"
     }
   ]
 }
