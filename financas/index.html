@@ -338,13 +338,13 @@ function defaults(){
     {id:uid(),nome:'Investimentos',emoji:'📈',cor:'#D6FF4F'},
     {id:uid(),nome:'Cartão de crédito',emoji:'💳',cor:'#FF7A6B'},
     {id:uid(),nome:'Lazer',emoji:'🎉',cor:'#FF9EC7'},
-  ],itens:[],previstas:[],feitos:{},entradas:[]};
+  ],itens:[],previstas:[],pulados:{},feitos:{},entradas:[]};
 }
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S){S=defaults();
   try{const old=JSON.parse(localStorage.getItem('potes-app-v1'));if(old&&old.potes&&old.potes.length)S.destinos=old.potes.filter(p=>!p.arq).map(p=>({id:p.id,nome:p.nome,emoji:p.emoji,cor:p.cor}))}catch(e){}}
-S.previstas??=[];
+S.previstas??=[];S.pulados??={};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const destById=id=>S.destinos.find(d=>d.id===id)||{nome:'Sem destino',emoji:'❔',cor:'#5C6F67'};
 
@@ -371,7 +371,7 @@ function occ(ym){
     if(it.rec){if(it.desde&&ym<it.desde)continue;date=`${ym}-${String(Math.min(it.dia,last)).padStart(2,'0')}`}
     else if(it.data&&it.data.slice(0,7)===ym)date=it.data;
     if(!date)continue;
-    const key=it.id+'|'+ym;
+    const key=it.id+'|'+ym;if(S.pulados[key])continue;
     out.push({key,it,date,done:!!S.feitos[key]});
   }
   return out.sort((a,b)=>a.date.localeCompare(b.date)||b.it.valor-a.it.valor);
@@ -381,9 +381,18 @@ function occPrev(ym){
   for(const it of S.previstas){let date=null;
     if(it.rec){if(it.desde&&ym<it.desde)continue;date=`${ym}-${String(Math.min(it.dia,last)).padStart(2,'0')}`}
     else if(it.data&&it.data.slice(0,7)===ym)date=it.data;
-    if(!date)continue;const key='p:'+it.id+'|'+ym;
+    if(!date)continue;const key='p:'+it.id+'|'+ym;if(S.pulados[key])continue;
     out.push({key,it,date,recebido:S.entradas.some(e=>e.prev===key)});}
   return out.sort((a,b)=>a.date.localeCompare(b.date));
+}
+/* mês a que uma entrada pertence: o da previsão ligada a ela, senão o da data */
+const mesDe=e=>e.prev?e.prev.split('|')[1]:e.data.slice(0,7);
+const prevYm=ym=>{const [y,m]=ym.split('-').map(Number);return ymOf(new Date(y,m-2,1))};
+function entDate(e){const m=mesDe(e);if(e.data.slice(0,7)===m)return e.data;
+  const o=occPrev(m).find(x=>x.key===e.prev);return o?o.date:`${m}-01`}
+function matchPrev(e){
+  const pend=[prevYm(e.data.slice(0,7)),e.data.slice(0,7)].flatMap(occPrev).filter(p=>!p.recebido),d=(e.desc||'').trim().toLowerCase();
+  return pend.find(p=>p.it.valor===e.valor)||(d&&pend.find(p=>(p.it.nome||'').trim().toLowerCase()===d))||null;
 }
 function groupByDest(lines){
   const g={};for(const l of lines){(g[l.destino]??={tot:0,itens:[]}).tot+=l.valor;g[l.destino].itens.push(l)}
@@ -430,7 +439,7 @@ function agRow(o,showDate){
     <div class="vl num">${money(o.it.valor)}</div></button></div>`;
 }
 function renderHome(){
-  const ym=ymOf(cur),os=occ(ym),ps=occPrev(ym).filter(p=>!p.recebido),es=S.entradas.filter(e=>e.data.slice(0,7)===ym);
+  const ym=ymOf(cur),os=occ(ym),ps=occPrev(ym).filter(p=>!p.recebido),es=S.entradas.filter(e=>mesDe(e)===ym);
   const tot=os.reduce((a,o)=>a+o.it.valor,0),feito=os.filter(o=>o.done).reduce((a,o)=>a+o.it.valor,0);
   const caiuV=es.reduce((a,e)=>a+e.valor,0),vai=ps.reduce((a,p)=>a+p.it.valor,0),sobra=caiuV+vai-tot;
   let h=`<div class="hero">
@@ -451,7 +460,7 @@ function renderHome(){
       3. O app mostra <b>quanto vai sobrar</b> e, quando o dinheiro cair, <b>quanto mandar pra cada destino</b>.
       <button class="btn" id="firstItem">Anotar meu primeiro compromisso</button></div>`;
   }
-  const ev=[...es.map(e=>({t:'e',date:e.data,v:e.valor,e})),...ps.map(p=>({t:'p',date:p.date,v:p.it.valor,p})),...os.map(o=>({t:'c',date:o.date,v:-o.it.valor,o}))]
+  const ev=[...es.map(e=>({t:'e',date:entDate(e),v:e.valor,e})),...ps.map(p=>({t:'p',date:p.date,v:p.it.valor,p})),...os.map(o=>({t:'c',date:o.date,v:-o.it.valor,o}))]
     .sort((a,b)=>a.date.localeCompare(b.date)||(a.v<0)-(b.v<0));
   if(ev.length){
     h+=`<div class="sec"><h2>Agenda do mês</h2><button id="addIt">+ Anotar</button></div>`;
@@ -485,7 +494,7 @@ function prevRow(p){
     <button class="open" data-prev="${p.it.id}"><div class="ic" style="background:rgba(92,200,255,.12);border:1.5px dashed rgba(143,216,255,.45)">💵</div><div class="tx"><b>${esc(p.it.nome||'Entrada')}${late?'<span class="tag late">não caiu?</span>':'<span class="tag next">vai cair</span>'}</b><span>previsto</span></div><div class="vl num" style="color:#8FD8FF">+${money(p.it.valor)}</div></button></div>`;
 }
 function renderEnt(){
-  const ym=ymOf(cur),list=S.entradas.filter(e=>e.data.slice(0,7)===ym).sort((a,b)=>b.data.localeCompare(a.data)||b.ts-a.ts);
+  const ym=ymOf(cur),list=S.entradas.filter(e=>mesDe(e)===ym).sort((a,b)=>b.data.localeCompare(a.data)||b.ts-a.ts);
   const tot=list.reduce((a,e)=>a+e.valor,0),dir=list.reduce((a,e)=>a+e.linhas.reduce((x,l)=>x+l.valor,0),0);
   let h=`<div class="hero tri" style="padding:14px"><div class="row">
     <div class="pill"><div class="k">Caiu</div><div class="v num in">${money(tot)}</div></div>
@@ -534,7 +543,7 @@ function renderSet(){
   const ib=$('#instBtn');if(ib)ib.onclick=async()=>{deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;renderSet()};
 }
 $('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);
-  if(!Array.isArray(d.destinos)||!Array.isArray(d.itens))throw 0;S=d;save();render();toast('Backup restaurado')}catch(x){toast('Arquivo inválido')}e.target.value=''};r.readAsText(f)};
+  if(!Array.isArray(d.destinos)||!Array.isArray(d.itens))throw 0;S=d;S.previstas??=[];S.pulados??={};S.feitos??={};S.entradas??=[];save();render();toast('Backup restaurado')}catch(x){toast('Arquivo inválido')}e.target.value=''};r.readAsText(f)};
 
 /* ================= fluxos ================= */
 function addMenu(){
@@ -561,23 +570,33 @@ function editItem(id,draft,kind){
     <div class="field" id="recBox" style="${it.rec?'':'display:none'}"><label>Em qual dia do mês?</label><div class="days">${Array.from({length:31},(_,i)=>`<button data-d="${i+1}" class="${it.dia===i+1?'on':''}">${i+1}</button>`).join('')}</div>
       <p class="hint">Em meses mais curtos, dia 29–31 cai no último dia do mês.</p></div>
     <div class="field" id="oneBox" style="${it.rec?'display:none':''}"><label>Data</label><input class="inp" type="date" id="dt" value="${it.data||today()}"></div>
+    <div class="field" id="startBox"></div>
     <button class="btn" id="ok">${isNew?'Anotar':'Salvar'}</button>
+    ${!isNew&&it.rec?`<button class="btn ghost" id="skip">${S.pulados[(P?'p:':'')+it.id+'|'+ymOf(cur)]?`↺ Voltar a contar em ${monthName(ymOf(cur))}`:(P?`Não vai cair em ${monthName(ymOf(cur))}`:`Pular só em ${monthName(ymOf(cur))}`)}</button>`:''}
     ${isNew?'':`<button class="btn danger" id="del">Excluir ${noun}</button>`}`,b=>{
+    const nowYm=ymOf(new Date()),dHoje=new Date().getDate();let comecaJa=false;
+    const startUpd=()=>{const box=b.querySelector('#startBox');
+      if(!isNew||!it.rec||it.dia>=dHoje){box.innerHTML='';return}
+      box.innerHTML=`<label>O dia ${it.dia} de ${monthName(nowYm)} já passou. Contar ${monthName(nowYm)} também?</label><div class="seg"><button data-s="0" class="${comecaJa?'':'on'}">Só a partir de ${monthName(nextYm(nowYm))}</button><button data-s="1" class="${comecaJa?'on':''}">Incluir ${monthName(nowYm)}</button></div>`;
+      box.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{comecaJa=x.dataset.s==='1';startUpd()})};
+    startUpd();
+    const sk=b.querySelector('#skip');if(sk)sk.onclick=()=>{const k=(P?'p:':'')+it.id+'|'+ymOf(cur);if(S.pulados[k])delete S.pulados[k];else S.pulados[k]=true;save();closeSheet();render();toast(S.pulados[k]?'Fora deste mês':'Voltou a contar')};
     const amt=moneyInput(b.querySelector('#amt'),it.valor);
     if(isNew&&!it.valor)setTimeout(()=>amt.focus(),350);
     const sync=()=>{it.valor=cents(amt);it.nome=b.querySelector('#nm').value;it.data=b.querySelector('#dt').value||today()};
     if(!P){b.querySelectorAll('#pk [data-k]').forEach(x=>x.onclick=()=>{b.querySelectorAll('#pk button').forEach(y=>y.classList.toggle('on',y===x));it.destino=x.dataset.k;buzz(5)});
     b.querySelector('#pk [data-new]').onclick=()=>{sync();editDest(null,nd=>{it.destino=nd;editItem(id,it)})};}
     b.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{it.rec=x.dataset.r==='1';b.querySelectorAll('[data-r]').forEach(y=>y.classList.toggle('on',y===x));
-      b.querySelector('#recBox').style.display=it.rec?'':'none';b.querySelector('#oneBox').style.display=it.rec?'none':''});
-    b.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{it.dia=+x.dataset.d;b.querySelectorAll('[data-d]').forEach(y=>y.classList.toggle('on',y===x));buzz(4)});
+      b.querySelector('#recBox').style.display=it.rec?'':'none';b.querySelector('#oneBox').style.display=it.rec?'none':'';startUpd()});
+    b.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{it.dia=+x.dataset.d;b.querySelectorAll('[data-d]').forEach(y=>y.classList.toggle('on',y===x));buzz(4);startUpd()});
     b.querySelector('#ok').onclick=()=>{sync();it.nome=it.nome.trim();
       if(!it.valor){toast('Coloque o valor');return}if(!P&&!it.destino){toast('Escolha pra onde vai');return}
-      if(it.rec&&!it.desde)it.desde=ymOf(new Date());
+      if(it.rec&&!it.desde)it.desde=(isNew&&it.dia<dHoje&&!comecaJa)?nextYm(nowYm):nowYm;
       const i=L().findIndex(x=>x.id===it.id);if(i>=0)L()[i]=it;else L().push(it);
       S.welcomed=true;save();closeSheet();
       const when=it.rec?`todo dia ${it.dia}`:fmtDay(it.data);
       if(!it.rec&&it.data.slice(0,7)!==ymOf(cur)){cur=parse(it.data);cur.setDate(1)}
+      if(it.rec&&it.desde>ymOf(cur)){cur=parse(it.desde+'-01')}
       goto('home');render();buzz(15);toast(P?`+${money(it.valor)} vai cair ${it.rec?'todo dia '+it.dia:fmtDay(it.data)}`:`${money(it.valor)} → ${destById(it.destino).nome}, ${when}`)};
     const del=b.querySelector('#del');if(del)del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Toque de novo pra excluir';return}
       if(P)S.previstas=S.previstas.filter(x=>x.id!==it.id);else S.itens=S.itens.filter(x=>x.id!==it.id);save();closeSheet();render();toast('Excluído')};
@@ -617,7 +636,7 @@ function verDest(id){
 /* ---- caiu dinheiro ---- */
 function caiu(pre){
   pre=pre||{};
-  const yms=[...new Set([ymOf(new Date()),ymOf(cur)])],pend=yms.flatMap(occPrev).filter(p=>!p.recebido);
+  const yms=[...new Set([prevYm(ymOf(new Date())),ymOf(new Date()),ymOf(cur)])].sort(),pend=yms.flatMap(occPrev).filter(p=>!p.recebido);
   openSheet('Caiu dinheiro',`${pend.length?`<div class="subh" style="margin-top:0">Era um destes?</div><div class="recv">${pend.map(p=>`<button data-pk="${p.key}" class="${pre.prev===p.key?'on':''}"><b class="num">${money(p.it.valor)}</b><span>${esc(p.it.nome||'Entrada')} · dia ${parse(p.date).getDate()}</span></button>`).join('')}</div>`:''}
     <div class="amount"><label>Quanto caiu?</label><input id="amt" placeholder="R$ 0,00"></div>
     <div class="field"><label>De onde veio?</label><input class="inp" id="desc" placeholder="Ex: Salário, cliente, pix" maxlength="40" value="${esc(pre?.desc||'')}"></div>
@@ -626,6 +645,7 @@ function caiu(pre){
     const amt=moneyInput(b.querySelector('#amt'),pre?.valor||0),nx=b.querySelector('#next');
     nx.disabled=!cents(amt);amt.addEventListener('money',e=>nx.disabled=!e.detail);if(!pre.valor)setTimeout(()=>amt.focus(),350);
     let prev=pre.prev||null;
+    amt.addEventListener('money',ev=>{if(prev)return;const m=pend.find(p=>p.it.valor===ev.detail);b.querySelectorAll('[data-pk]').forEach(y=>y.classList.toggle('on',!!m&&y.dataset.pk===m.key));if(m)prev=m.key});
     b.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{const on=prev!==x.dataset.pk;prev=on?x.dataset.pk:null;
       b.querySelectorAll('[data-pk]').forEach(y=>y.classList.toggle('on',on&&y===x));buzz(5);
       if(on){const p=pend.find(q=>q.key===prev);amt.dataset.c=p.it.valor;amt.value=money(p.it.valor);nx.disabled=false;b.querySelector('#desc').value=p.it.nome||''}});
@@ -633,6 +653,7 @@ function caiu(pre){
   });
 }
 function plano(e){
+  if(!e.prev&&!e.semPrev){const m=matchPrev(e);if(m){e.prev=m.key;e.auto=m}}
   const ym=e.data.slice(0,7),nx=nextYm(ym);
   const cand=[...occ(ym).filter(o=>!o.done),...occ(nx).filter(o=>!o.done).map(o=>({...o,prox:true}))];
   const sel=new Set();let acc=0;
@@ -643,6 +664,7 @@ function plano(e){
       <div class="vl num" style="text-decoration:none;opacity:1">${money(o.it.valor)}</div></div>`};
   const now=cand.filter(o=>!o.prox),later=cand.filter(o=>o.prox);
   openSheet('Pra onde mandar',`<div class="remain"><div class="box" id="rb"></div></div>
+    ${e.auto&&e.prev===e.auto.key?`<p class="hint" style="margin:0 2px 6px">🔗 Contei como o <b>${esc(e.auto.it.nome||'dinheiro previsto')}</b> de ${monthName(e.auto.key.split('|')[1])} (dia ${parse(e.auto.date).getDate()}). <button class="linkbtn" id="unlink">Não é esse</button></p>`:''}
     <p class="hint" id="mes" style="margin:0 2px 6px"></p><div class="subh" style="margin-top:4px">Mande assim</div><div class="send" id="send"></div>
     ${cand.length?`<p class="hint">Já marquei os compromissos de ${monthName(ym)} que cabem em <b>${money(e.valor)}</b>, na ordem das datas. Toque pra marcar ou desmarcar.</p>`:''}
     ${now.length?`<div class="subh">Pendentes de ${monthName(ym)}</div><div class="list">${now.map(row).join('')}</div>`:''}
@@ -657,12 +679,13 @@ function plano(e){
       b.querySelector('#send').innerHTML=g.map(([k,v])=>{const d=destById(k);return `<div class="r">${icon(d)}<div class="tx"><b>${esc(d.nome)}</b><span>${v.itens.map(x=>esc(x.nome||'')).filter(Boolean).join(', ')||v.itens.length+' compromisso'+(v.itens.length>1?'s':'')}</span></div><div class="vl num">${money(v.tot)}</div></div>`}).join('')+
         (sob>0?`<div class="r sobra"><div class="ic" style="background:rgba(214,255,79,.14)">✨</div><div class="tx"><b>Fica livre</b><span>sem compromisso</span></div><div class="vl num">${money(sob)}</div></div>`:'');
       b.querySelector('#ok').disabled=sob<0;
-      const ym2=e.data.slice(0,7),tot2=occ(ym2).reduce((a,o)=>a+o.it.valor,0),cai2=S.entradas.filter(x=>x.data.slice(0,7)===ym2).reduce((a,x)=>a+x.valor,0)+e.valor,
+      const ym2=mesDe(e),tot2=occ(ym2).reduce((a,o)=>a+o.it.valor,0),cai2=S.entradas.filter(x=>mesDe(x)===ym2).reduce((a,x)=>a+x.valor,0)+(mesDe(e)===ym2?e.valor:0),
         vai2=occPrev(ym2).filter(p=>!p.recebido&&p.key!==e.prev).reduce((a,p)=>a+p.it.valor,0),fim=cai2+vai2-tot2;
       b.querySelector('#mes').innerHTML=`Fechando ${monthName(ym2)} com tudo que caiu e vai cair: <b style="color:${fim<0?'var(--red)':'var(--lime)'}">${fim<0?'vai faltar ':'vai sobrar '}${money(Math.abs(fim))}</b>`;
     };
     b.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{const k=x.dataset.k;sel.has(k)?sel.delete(k):sel.add(k);x.classList.toggle('done',sel.has(k));buzz(5);upd()});
     b.querySelector('#back').onclick=()=>caiu(e);
+    const ul=b.querySelector('#unlink');if(ul)ul.onclick=()=>plano({...e,prev:null,auto:null,semPrev:true});
     const an=b.querySelector('#anot');if(an)an.onclick=()=>editItem(null);
     b.querySelector('#ok').onclick=()=>{
       const ent={id:uid(),ts:Date.now(),valor:e.valor,desc:e.desc,data:e.data,prev:e.prev||null,
@@ -712,6 +735,8 @@ document.addEventListener('click',e=>{
   else if(t.dataset.dest)verDest(t.dataset.dest);
   else if(t.dataset.ent)verEnt(t.dataset.ent);
 });
+/* correção: entradas registradas sem escolher a previsão eram contadas duas vezes */
+if(!S.mig1){for(const e of [...S.entradas].sort((x,y)=>x.data.localeCompare(y.data))){if(!e.prev&&!e.semPrev){const m=matchPrev(e);if(m)e.prev=m.key}}S.mig1=true;save()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;renderSet()});
 render();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
